@@ -12,41 +12,41 @@ import {
   browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-/* =================================
+/* =====================================
    FIREBASE CONFIGURATION
-================================= */
-
-// Replace these values with your ORÉA Firebase config.
+===================================== */
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBDwjeLqS7JOE1fTAjXM7JD_rE7mi1y3BI",
+  authDomain: "reyes-4a94d.firebaseapp.com",
+  projectId: "reyes-4a94d",
+  storageBucket: "reyes-4a94d.firebasestorage.app",
+  messagingSenderId: "1071799872712",
+  appId: "1:1071799872712:web:3f947b49a844e0827e89fd",
+  measurementId: "G-0JLJF6DSN1"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 const googleProvider = new GoogleAuthProvider();
+
 googleProvider.setCustomParameters({
   prompt: "select_account"
 });
 
-/* =================================
-   REDIRECT CONFIGURATION
-================================= */
+/* =====================================
+   REDIRECT AFTER SUCCESSFUL AUTH
+===================================== */
 
-// Change this to your actual ORÉA landing page URL.
+// IMPORTANT: Replace with your actual ORÉA landing page.
 
 const SUCCESS_REDIRECT_URL =
   "https://YOUR-LANDING-PAGE-URL";
 
-/* =================================
-   ELEMENTS
-================================= */
+/* =====================================
+   GET HTML ELEMENTS
+===================================== */
 
 const authForm = document.getElementById("authForm");
 
@@ -71,15 +71,20 @@ const message = document.getElementById("message");
 let currentMode = "signup";
 let busy = false;
 
-/* =================================
+/* =====================================
    FIREBASE PERSISTENCE
-================================= */
+===================================== */
 
-await setPersistence(auth, browserLocalPersistence);
+try {
+  await setPersistence(auth, browserLocalPersistence);
+} catch (error) {
+  console.error("Persistence error:", error);
+  showMessage("Unable to initialize authentication. Please reload.");
+}
 
-/* =================================
-   MESSAGE FUNCTION
-================================= */
+/* =====================================
+   MESSAGE HANDLER
+===================================== */
 
 function showMessage(text, type = "error") {
   message.textContent = text;
@@ -91,15 +96,17 @@ function clearMessage() {
   message.className = "message";
 }
 
-/* =================================
-   LOADING STATE
-================================= */
+/* =====================================
+   LOADING HANDLER
+===================================== */
 
 function setLoading(state, text = "") {
   busy = state;
 
   submitBtn.disabled = state;
   googleBtn.disabled = state;
+  signupTab.disabled = state;
+  loginTab.disabled = state;
 
   submitBtn.textContent = state
     ? text
@@ -107,31 +114,39 @@ function setLoading(state, text = "") {
       ? "CREATE MY ACCOUNT ↗"
       : "SIGN IN ↗";
 
-  googleBtn.textContent = state
+  googleBtn.innerHTML = state
     ? "PLEASE WAIT..."
-    : "G  CONTINUE WITH GOOGLE";
+    : '<span class="google-icon">G</span> CONTINUE WITH GOOGLE';
 }
 
-/* =================================
-   SUCCESS REDIRECT
-================================= */
+/* =====================================
+   SUCCESSFUL REDIRECT
+===================================== */
 
 function redirectAfterSuccess() {
-  showMessage("Welcome to ORÉA. Redirecting...", "success");
 
-  setTimeout(() => {
-    window.location.assign(SUCCESS_REDIRECT_URL);
-  }, 900);
+  showMessage(
+    "Authentication successful! Welcome to ORÉA. Redirecting...",
+    "success"
+  );
+
+  // Redirect ONLY after Firebase confirms success.
+
+  window.setTimeout(() => {
+    window.location.replace(SUCCESS_REDIRECT_URL);
+  }, 1000);
 }
 
-/* =================================
+/* =====================================
    SWITCH SIGNUP / LOGIN
-================================= */
+===================================== */
 
 function setMode(mode) {
+
   if (busy) return;
 
   currentMode = mode;
+
   clearMessage();
 
   const isSignup = mode === "signup";
@@ -152,13 +167,16 @@ function setMode(mode) {
   confirmPassword.value = "";
 
   if (isSignup) {
+
     heading.innerHTML = "Become<br>part of <em>ORÉA.</em>";
 
     description.textContent =
       "An expression of individuality begins here. Join our world and discover beauty beyond the ordinary.";
 
     submitBtn.textContent = "CREATE MY ACCOUNT ↗";
+
   } else {
+
     heading.innerHTML = "Welcome<br>back to <em>ORÉA.</em>";
 
     description.textContent =
@@ -168,15 +186,22 @@ function setMode(mode) {
   }
 }
 
-signupTab.addEventListener("click", () => setMode("signup"));
-loginTab.addEventListener("click", () => setMode("login"));
+signupTab.addEventListener("click", () => {
+  setMode("signup");
+});
 
-/* =================================
+loginTab.addEventListener("click", () => {
+  setMode("login");
+});
+
+/* =====================================
    SHOW / HIDE PASSWORD
-================================= */
+===================================== */
 
 document.querySelectorAll(".toggle-password").forEach(button => {
+
   button.addEventListener("click", () => {
+
     const target = document.getElementById(
       button.dataset.target
     );
@@ -184,15 +209,18 @@ document.querySelectorAll(".toggle-password").forEach(button => {
     const showing = target.type === "text";
 
     target.type = showing ? "password" : "text";
+
     button.textContent = showing ? "SHOW" : "HIDE";
   });
+
 });
 
-/* =================================
-   EMAIL AUTHENTICATION
-================================= */
+/* =====================================
+   EMAIL SIGNUP AND LOGIN
+===================================== */
 
-authForm.addEventListener("submit", async (event) => {
+authForm.addEventListener("submit", async event => {
+
   event.preventDefault();
 
   if (busy) return;
@@ -204,7 +232,7 @@ authForm.addEventListener("submit", async (event) => {
   const name = fullName.value.trim();
 
   if (!userEmail || !userPassword) {
-    showMessage("Please complete all required fields.");
+    showMessage("Please complete your email and password.");
     return;
   }
 
@@ -227,14 +255,12 @@ authForm.addEventListener("submit", async (event) => {
   }
 
   try {
-    setLoading(
-      true,
-      currentMode === "signup"
-        ? "CREATING ACCOUNT..."
-        : "SIGNING IN..."
-    );
 
     if (currentMode === "signup") {
+
+      setLoading(true, "CREATING YOUR ACCOUNT...");
+
+      // Create Firebase account
 
       const userCredential =
         await createUserWithEmailAndPassword(
@@ -243,13 +269,21 @@ authForm.addEventListener("submit", async (event) => {
           userPassword
         );
 
+      // Save user's display name
+
       await updateProfile(userCredential.user, {
         displayName: name
       });
 
+      // Redirect after successful registration
+
       redirectAfterSuccess();
 
     } else {
+
+      setLoading(true, "SIGNING YOU IN...");
+
+      // Sign in existing user
 
       await signInWithEmailAndPassword(
         auth,
@@ -257,21 +291,25 @@ authForm.addEventListener("submit", async (event) => {
         userPassword
       );
 
+      // Redirect after successful login
+
       redirectAfterSuccess();
     }
 
   } catch (error) {
-    console.error("Authentication error:", error);
+
+    console.error("Email authentication error:", error);
 
     showMessage(getFriendlyError(error.code));
 
     setLoading(false);
   }
+
 });
 
-/* =================================
-   GOOGLE AUTHENTICATION
-================================= */
+/* =====================================
+   GOOGLE SIGNUP / SIGNIN
+===================================== */
 
 googleBtn.addEventListener("click", async () => {
 
@@ -283,7 +321,20 @@ googleBtn.addEventListener("click", async () => {
 
     setLoading(true, "CONNECTING TO GOOGLE...");
 
-    await signInWithPopup(auth, googleProvider);
+    // Firebase creates a new account for a first-time
+    // Google user or signs in an existing Google user.
+
+    const result = await signInWithPopup(
+      auth,
+      googleProvider
+    );
+
+    console.log(
+      "Google authentication successful:",
+      result.user.email
+    );
+
+    // Redirect only after Google authentication succeeds.
 
     redirectAfterSuccess();
 
@@ -295,23 +346,25 @@ googleBtn.addEventListener("click", async () => {
 
     setLoading(false);
   }
+
 });
 
-/* =================================
-   FRIENDLY ERROR MESSAGES
-================================= */
+/* =====================================
+   FRIENDLY FIREBASE ERROR MESSAGES
+===================================== */
 
 function getFriendlyError(code) {
 
   const errors = {
+
     "auth/email-already-in-use":
-      "This email already has an account. Please sign in instead.",
+      "This email already has an account. Please sign in.",
 
     "auth/invalid-email":
       "Please enter a valid email address.",
 
     "auth/weak-password":
-      "Please choose a stronger password.",
+      "Your password is too weak. Use at least 6 characters.",
 
     "auth/user-not-found":
       "No account was found with this email.",
@@ -332,10 +385,17 @@ function getFriendlyError(code) {
       "Your browser blocked the Google sign-in popup.",
 
     "auth/unauthorized-domain":
-      "This domain is not authorized in Firebase.",
+      "This website domain is not authorized in Firebase.",
 
     "auth/network-request-failed":
-      "Network error. Please check your internet connection."
+      "Network error. Please check your internet connection.",
+
+    "auth/account-exists-with-different-credential":
+      "An account already exists with this email using another sign-in method.",
+
+    "auth/operation-not-allowed":
+      "This sign-in method is not enabled in Firebase."
+
   };
 
   return errors[code] ||
